@@ -11,7 +11,9 @@ class WallSegmentationDataset(Dataset):
         self,
         image_dir,
         mask_dir,
-        image_size=512
+        split_file,
+        image_size=512,
+        transform=None 
     ):
 
         self.image_dir = image_dir
@@ -20,20 +22,36 @@ class WallSegmentationDataset(Dataset):
 
         self.image_size = image_size
 
-        self.image_files = sorted(
-            os.listdir(image_dir)
+        self.transform = transform
+
+        # --------------------------------
+        # LOAD ONLY VALID IMAGE-MASK PAIRS
+        # --------------------------------
+        with open( 
+            split_file,
+            "r"
+            ) as f:
+            
+            self.image_names = [ 
+                line.strip() 
+                for line in f.readlines() 
+                ]
+
+        print(
+            f"\nTotal Valid Samples: "
+            f"{len(self.image_names)}"
         )
 
     def __len__(self):
 
-        return len(self.image_files)
+        return len(self.image_names)
 
     def __getitem__(self, index):
 
         # --------------------------------
         # IMAGE PATH
         # --------------------------------
-        image_name = self.image_files[index]
+        image_name = self.image_names[index]
 
         image_path = os.path.join(
             self.image_dir,
@@ -76,23 +94,39 @@ class WallSegmentationDataset(Dataset):
         # --------------------------------
         image = cv2.resize(
             image,
-            (self.image_size,
-             self.image_size)
+            (
+                self.image_size,
+                self.image_size
+            )
         )
 
         mask = cv2.resize(
             mask,
-            (self.image_size,
-             self.image_size)
+            (
+                self.image_size,
+                self.image_size
+            )
         )
 
         # --------------------------------
+        
+        # --------------------------------
+        # AUGMENTATIONS 
+        # -------------------------------- 
+        if self.transform: 
+            augmented = self.transform( 
+                image=image, 
+                mask=mask 
+                ) 
+            image = augmented["image"] 
+            mask = augmented["mask"]
+
         # NORMALIZE IMAGE
         # --------------------------------
         image = image / 255.0
 
         # --------------------------------
-        # BINARY MASK
+        # NORMALIZE MASK
         # --------------------------------
         mask = mask / 255.0
 

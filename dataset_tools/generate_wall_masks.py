@@ -33,7 +33,7 @@ mask_files = os.listdir(mask_dir)
 
 print("\nGenerating binary wall masks...\n")
 
-for mask_name in tqdm(mask_files[:500]):
+for mask_name in tqdm(mask_files[:5000]):
 
     mask_path = os.path.join(
         mask_dir,
