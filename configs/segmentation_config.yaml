@@ -1,0 +1,19 @@
+MODEL_NAME: "SegFormer-B5"
+
+IMAGE_SIZE: 512
+
+NUM_CLASSES: 1
+
+BATCH_SIZE: 4
+
+LEARNING_RATE: 0.0001
+
+EPOCHS: 20
+
+TRAIN_IMAGE_DIR: "datasets/ade20k/ADEChallengeData2016/images/training"
+
+TRAIN_MASK_DIR: "datasets/merged/wall_masks"
+
+CHECKPOINT_DIR: "checkpoints/segmentation"
+
+DEVICE: "cuda"  
