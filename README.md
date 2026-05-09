@@ -330,8 +330,6 @@ Tanmay Ghodke
 
 Computer Engineering
 
-Final Year Project
-
 ---
 
 # License
