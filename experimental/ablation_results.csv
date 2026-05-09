@@ -1,0 +1,5 @@
+Configuration,IoU,Area Error (%),Pipeline Time (sec)
+Only Segmentation,0.4527,18.4,0.014
+Segmentation + YOLO,0.4527,11.2,0.066
+Segmentation + YOLO + MiDaS,0.4527,7.8,0.09
+Full Pipeline (+ A4 Scaling),0.4527,4.03,0.09

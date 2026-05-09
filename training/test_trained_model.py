@@ -10,13 +10,13 @@ sys.path.append(
     os.path.abspath(".")
 )
 
-from training.wall_dataset import (
+from training.dataset import (
     WallSegmentationDataset
 )
 
-# --------------------------------
+# =========================================
 # DEVICE
-# --------------------------------
+# =========================================
 device = torch.device(
 
     "cuda"
@@ -26,9 +26,9 @@ device = torch.device(
 
 print(f"\nUsing Device: {device}")
 
-# --------------------------------
+# =========================================
 # LOAD MODEL
-# --------------------------------
+# =========================================
 model = smp.Unet(
 
     encoder_name="resnet34",
@@ -43,7 +43,10 @@ model = smp.Unet(
 model.load_state_dict(
 
     torch.load(
-        "checkpoints/unet_wall_segmentation.pth"
+
+        "checkpoints/unet_wall_segmentation.pth",
+
+        map_location=device
     )
 )
 
@@ -53,9 +56,9 @@ model.eval()
 
 print("\nModel loaded successfully.")
 
-# --------------------------------
+# =========================================
 # LOAD DATASET
-# --------------------------------
+# =========================================
 dataset = WallSegmentationDataset(
 
     image_dir=(
@@ -68,19 +71,25 @@ dataset = WallSegmentationDataset(
         "datasets/merged/wall_masks"
     ),
 
+    split_file=(
+        "datasets/val.txt"
+    ),
+
     image_size=512
 )
 
-# --------------------------------
+# =========================================
 # SAMPLE
-# --------------------------------
-image, true_mask = dataset[0]
+# =========================================
+sample_index = 0
+
+image, true_mask = dataset[sample_index]
 
 input_tensor = image.unsqueeze(0).to(device)
 
-# --------------------------------
+# =========================================
 # PREDICTION
-# --------------------------------
+# =========================================
 with torch.no_grad():
 
     output = model(input_tensor)
@@ -95,9 +104,9 @@ prediction = (
     prediction > 0.5
 ).astype(np.uint8)
 
-# --------------------------------
+# =========================================
 # TO NUMPY
-# --------------------------------
+# =========================================
 image = image.permute(
     1,
     2,
@@ -106,12 +115,22 @@ image = image.permute(
 
 true_mask = true_mask.squeeze().numpy()
 
-# --------------------------------
-# DISPLAY
-# --------------------------------
+# =========================================
+# CREATE OUTPUT DIRECTORY
+# =========================================
+os.makedirs(
+    "outputs/results",
+    exist_ok=True
+)
+
+# =========================================
+# DISPLAY RESULTS
+# =========================================
 plt.figure(figsize=(15, 5))
 
-# Original image
+# -----------------------------------------
+# INPUT IMAGE
+# -----------------------------------------
 plt.subplot(1, 3, 1)
 
 plt.imshow(image)
@@ -120,7 +139,9 @@ plt.title("Input Image")
 
 plt.axis("off")
 
-# Ground truth
+# -----------------------------------------
+# GROUND TRUTH
+# -----------------------------------------
 plt.subplot(1, 3, 2)
 
 plt.imshow(
@@ -132,7 +153,9 @@ plt.title("Ground Truth")
 
 plt.axis("off")
 
-# Prediction
+# -----------------------------------------
+# PREDICTION
+# -----------------------------------------
 plt.subplot(1, 3, 3)
 
 plt.imshow(
@@ -145,5 +168,16 @@ plt.title("Predicted Mask")
 plt.axis("off")
 
 plt.tight_layout()
+
+# =========================================
+# SAVE RESULTS
+# =========================================
+plt.savefig(
+    "outputs/results/test_prediction.png"
+)
+
+print(
+    "\nPrediction saved in outputs/results/"
+)
 
 plt.show() 

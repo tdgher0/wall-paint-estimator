@@ -1,35 +1,40 @@
 import os
 import random
 
-# --------------------------------
+
+# =========================================
+# RANDOM SEED
+# =========================================
+random.seed(42)
+
+
+# =========================================
 # PATHS
-# --------------------------------
-image_dir = (
+# =========================================
+IMAGE_DIR = (
     "datasets/ade20k/"
     "ADEChallengeData2016/"
     "images/training"
 )
 
-mask_dir = (
+MASK_DIR = (
     "datasets/merged/wall_masks"
 )
 
-# --------------------------------
-# OUTPUT FILES
-# --------------------------------
-train_file = (
+TRAIN_FILE = (
     "datasets/train.txt"
 )
 
-val_file = (
+VAL_FILE = (
     "datasets/val.txt"
 )
 
-# --------------------------------
-# LOAD VALID SAMPLES
-# --------------------------------
+
+# =========================================
+# LOAD VALID IMAGE-MASK PAIRS
+# =========================================
 all_images = sorted(
-    os.listdir(image_dir)
+    os.listdir(IMAGE_DIR)
 )
 
 valid_images = []
@@ -42,7 +47,7 @@ for image_name in all_images:
     )
 
     mask_path = os.path.join(
-        mask_dir,
+        MASK_DIR,
         mask_name
     )
 
@@ -52,16 +57,16 @@ for image_name in all_images:
             image_name
         )
 
-# --------------------------------
-# SHUFFLE
-# --------------------------------
-random.shuffle(
-    valid_images
-)
 
-# --------------------------------
-# SPLIT
-# --------------------------------
+# =========================================
+# SHUFFLE DATASET
+# =========================================
+random.shuffle(valid_images)
+
+
+# =========================================
+# TRAIN / VALIDATION SPLIT
+# =========================================
 split_index = int(
     0.8 * len(valid_images)
 )
@@ -70,35 +75,35 @@ train_images = valid_images[:split_index]
 
 val_images = valid_images[split_index:]
 
-# --------------------------------
-# SAVE TRAIN
-# --------------------------------
-with open(
-    train_file,
-    "w"
-) as f:
+
+# =========================================
+# SAVE TRAIN FILE
+# =========================================
+with open(TRAIN_FILE, "w") as file:
 
     for image_name in train_images:
 
-        f.write(
+        file.write(
             image_name + "\n"
         )
 
-# --------------------------------
-# SAVE VAL
-# --------------------------------
-with open(
-    val_file,
-    "w"
-) as f:
+
+# =========================================
+# SAVE VALIDATION FILE
+# =========================================
+with open(VAL_FILE, "w") as file:
 
     for image_name in val_images:
 
-        f.write(
+        file.write(
             image_name + "\n"
         )
 
-print("\nDataset split completed.")
+
+# =========================================
+# SUMMARY
+# =========================================
+print("\nDataset Split Completed.")
 
 print(
     f"Train Samples: "

@@ -3,34 +3,36 @@ import sys
 import torch
 import segmentation_models_pytorch as smp
 
+from tqdm import tqdm
+
 from torch.utils.data import DataLoader
 
 sys.path.append(
     os.path.abspath(".")
 )
 
-from training.wall_dataset import (
+from training.dataset import (
     WallSegmentationDataset
 )
 
-from utils.load_config import (
+from utils.config_utils import (
     load_config
 )
 
-from utils.augmentations import (
+from training.augmentations import (
     get_training_augmentation
-) 
+)
 
-# --------------------------------
+# =========================================
 # LOAD CONFIG
-# --------------------------------
+# =========================================
 config = load_config(
     "configs/segmentation_config.yaml"
 )
 
-# --------------------------------
+# =========================================
 # DEVICE
-# --------------------------------
+# =========================================
 device = torch.device(
 
     "cuda"
@@ -40,9 +42,9 @@ device = torch.device(
 
 print(f"\nUsing Device: {device}")
 
-# --------------------------------
+# =========================================
 # DATASET
-# --------------------------------
+# =========================================
 train_dataset = WallSegmentationDataset(
 
     image_dir=config[
@@ -79,11 +81,11 @@ val_dataset = WallSegmentationDataset(
     ],
 
     transform=None
-) 
+)
 
-# --------------------------------
+# =========================================
 # DATALOADER
-# --------------------------------
+# =========================================
 train_loader = DataLoader(
 
     train_dataset,
@@ -108,11 +110,11 @@ val_loader = DataLoader(
     shuffle=False,
 
     num_workers=0
-) 
+)
 
-# --------------------------------
+# =========================================
 # MODEL
-# --------------------------------
+# =========================================
 model = smp.Unet(
 
     encoder_name="resnet34",
@@ -126,16 +128,16 @@ model = smp.Unet(
 
 model = model.to(device)
 
-# --------------------------------
+# =========================================
 # LOSS FUNCTION
-# --------------------------------
+# =========================================
 loss_function = (
     torch.nn.BCEWithLogitsLoss()
 )
 
-# --------------------------------
+# =========================================
 # OPTIMIZER
-# --------------------------------
+# =========================================
 optimizer = torch.optim.Adam(
 
     model.parameters(),
@@ -145,26 +147,48 @@ optimizer = torch.optim.Adam(
     ]
 )
 
-# --------------------------------
+# =========================================
+# CHECKPOINT DIRECTORY
+# =========================================
+os.makedirs(
+    "checkpoints",
+    exist_ok=True
+)
+
+# =========================================
 # TRAINING LOOP
-# --------------------------------
+# =========================================
 epochs = config["EPOCHS"]
+
+best_val_loss = float("inf")
+
+print("\nStarting Training...\n")
 
 for epoch in range(epochs):
 
+    # -------------------------------------
+    # TRAINING
+    # -------------------------------------
     model.train()
 
     running_loss = 0.0
 
-    for images, masks in train_loader:
+    train_progress = tqdm(
+
+        train_loader,
+
+        desc=f"Epoch {epoch+1}/{epochs}"
+    )
+
+    for images, masks in train_progress:
 
         images = images.to(device)
 
         masks = masks.to(device)
 
-        # --------------------------------
+        # ---------------------------------
         # FORWARD PASS
-        # --------------------------------
+        # ---------------------------------
         outputs = model(images)
 
         loss = loss_function(
@@ -172,9 +196,9 @@ for epoch in range(epochs):
             masks
         )
 
-        # --------------------------------
+        # ---------------------------------
         # BACKPROPAGATION
-        # --------------------------------
+        # ---------------------------------
         optimizer.zero_grad()
 
         loss.backward()
@@ -183,61 +207,81 @@ for epoch in range(epochs):
 
         running_loss += loss.item()
 
+        train_progress.set_postfix({
+
+            "Train Loss":
+            f"{loss.item():.4f}"
+        })
+
     epoch_loss = (
         running_loss
         / len(train_loader)
     )
 
-# --------------------------------
-# VALIDATION
-# --------------------------------
-model.eval()
+    # =====================================
+    # VALIDATION
+    # =====================================
+    model.eval()
 
-val_loss = 0.0
+    val_loss = 0.0
 
-with torch.no_grad():
+    with torch.no_grad():
 
-    for images, masks in val_loader:
+        for images, masks in val_loader:
 
-        images = images.to(device)
+            images = images.to(device)
 
-        masks = masks.to(device)
+            masks = masks.to(device)
 
-        outputs = model(images)
+            outputs = model(images)
 
-        loss = loss_function(
-            outputs,
-            masks
+            loss = loss_function(
+                outputs,
+                masks
+            )
+
+            val_loss += loss.item()
+
+    val_loss = (
+        val_loss
+        / len(val_loader)
+    )
+
+    # =====================================
+    # PRINT RESULTS
+    # =====================================
+    print(
+        f"\nEpoch [{epoch+1}/{epochs}] "
+        f"| Train Loss: {epoch_loss:.4f} "
+        f"| Val Loss: {val_loss:.4f}"
+    )
+
+    # =====================================
+    # SAVE BEST MODEL
+    # =====================================
+    if val_loss < best_val_loss:
+
+        best_val_loss = val_loss
+
+        torch.save(
+
+            model.state_dict(),
+
+            "checkpoints/unet_wall_segmentation.pth"
         )
 
-        val_loss += loss.item()
+        print(
+            "\nBest model updated."
+        )
 
-val_loss = (
-    val_loss
-    / len(val_loader)
+# =========================================
+# TRAINING COMPLETE
+# =========================================
+print(
+    "\nTraining completed successfully."
 )
 
 print(
-    f"Epoch [{epoch+1}/{epochs}] "
-    f"Train Loss: {epoch_loss:.4f} "
-    f"| Val Loss: {val_loss:.4f}"
-)
-
-# --------------------------------
-# SAVE MODEL
-# --------------------------------
-os.makedirs(
-    "checkpoints",
-    exist_ok=True
-)
-
-torch.save(
-
-    model.state_dict(),
-
-    "checkpoints/unet_wall_segmentation.pth"
-)
-
-print(
-    "\nModel saved successfully."
+    f"\nBest Validation Loss: "
+    f"{best_val_loss:.4f}"
 ) 
